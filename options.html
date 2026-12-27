@@ -18,7 +18,7 @@
   input { font: inherit; padding: 6px 10px; }
   #site { flex: 1; min-width: 0; }
   button { font: inherit; padding: 6px 14px; cursor: pointer; }
-  #message, #time-message { margin: 8px 0; min-height: 1.5em; }
+  #message, #time-message, #break-message { margin: 8px 0; min-height: 1.5em; }
   ul { list-style: none; margin: 0; padding: 0; }
   li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #8884; }
   li span { overflow-wrap: anywhere; }
@@ -31,6 +31,12 @@
   <legend>Different on some days? Enter their minutes here. Empty days use the time above.</legend>
 </fieldset>
 <p id="time-message" role="status"></p>
+<h2>Breaks</h2>
+<p>Time you can use the sites before you finish. Unused time is saved until the day ends. Press Unlock in the popup or on a block page to start using it. 0 means no break.</p>
+<p><label>After finishing today's cards: <input id="ankiBreak" type="number" min="0" max="1440" step="1" required> minutes</label></p>
+<p><label>For every <input id="studyBreakEvery" type="number" min="1" max="1440" step="1" required> minutes of study:</label>
+<label><input id="studyBreak" type="number" min="0" max="1440" step="1" required> minutes</label></p>
+<p id="break-message" role="status"></p>
 <h2>Blocked sites</h2>
 <p>These stay blocked until today's cards and study time are done. Subdomains are included.</p>
 <form id="form">

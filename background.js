@@ -1,7 +1,8 @@
 import { CONFIG } from "./config.js";
-import { ankiDay, ankiDayStart, ankiMs, cardsLeft, isBlockedUrl, minutesFor, missingDecks, tick, timerMs, topDecks } from "./lib.js";
+import { ankiDay, ankiDayStart, ankiMs, breakEarned, cardsLeft, isBlockedUrl, minutesFor, missingDecks, tick, timerMs, topDecks } from "./lib.js";
 
 const RULE_ID = 1;
+const SETTINGS = ["sites", "studyMinutes", "weekdayMinutes", "ankiBreak", "studyBreak", "studyBreakEvery"]; // from the options page
 const today = () => ankiDay(Date.now(), CONFIG.dayStartsAt);
 
 async function anki(action, params = {}, timeout = 5000) {
@@ -71,21 +72,41 @@ async function readAnki(sessions) {
  */
 async function update(command) {
   const day = today();
-  const saved = await chrome.storage.local.get(["timer", "openDay", "cardsDay", "ankiTime", "sites", "studyMinutes", "weekdayMinutes"]);
-  const sites = saved.sites ?? CONFIG.sites;
+  const saved = await chrome.storage.local.get(["timer", "breakTimer", "openDay", "cardsDay", "ankiTime", ...SETTINGS]);
+  const settings = { ...CONFIG, ...saved };
+  const { sites } = settings;
   const timer = tick(saved.timer, Date.now(), CONFIG.dayStartsAt);
+  const breakTimer = tick(saved.breakTimer, Date.now(), CONFIG.dayStartsAt);
   if (command === "start" && !timer.running) {
     timer.running = true;
     timer.sessions.push([Date.now(), Date.now()]);
   }
-  if (command === "pause") timer.running = false;
-  await chrome.storage.local.set({ timer });
+  if (command === "pause" || command === "break") timer.running = false;
+  if (command === "start" || command === "endBreak") breakTimer.running = false;
 
   let open = saved.openDay === day;
-  if (!open) await lock(sites); // before asking Anki, which can be slow
-
   let cardsDone = saved.cardsDay === day;
   let fromAnki = saved.ankiTime?.day === day ? saved.ankiTime.ms : 0;
+  const fromTimer = timerMs(timer.sessions);
+  const breakLeft = () => breakEarned(cardsDone, fromTimer + fromAnki, settings) - timerMs(breakTimer.sessions);
+
+  if (command === "break" && !breakTimer.running) {
+    breakTimer.running = true;
+    breakTimer.sessions.push([Date.now(), Date.now()]);
+  }
+  if (open || breakLeft() <= 0) breakTimer.running = false;
+  const onBreak = breakTimer.running;
+  await chrome.storage.local.set({ timer, breakTimer });
+
+  // Before asking Anki, which can be slow.
+  if (onBreak) {
+    await unlock();
+    await chrome.alarms.create("break", { when: Date.now() + breakLeft() }); // locks again on time
+  } else {
+    await chrome.alarms.clear("break");
+    if (!open) await lock(sites);
+  }
+
   let left = null, error = null;
   try {
     const r = await readAnki(timer.sessions);
@@ -97,18 +118,17 @@ async function update(command) {
     error = e.message;
   }
 
-  const goal = minutesFor(day, saved.studyMinutes ?? CONFIG.studyMinutes, saved.weekdayMinutes) * 60_000;
-  const fromTimer = timerMs(timer.sessions);
+  const goal = minutesFor(day, settings.studyMinutes, settings.weekdayMinutes) * 60_000;
   if (!open && cardsDone && fromTimer + fromAnki >= goal) {
     open = true;
     await chrome.storage.local.set({ openDay: day });
   }
   if (open) await unlock();
 
-  const minutes = Math.ceil((goal - fromTimer - fromAnki) / 60_000);
+  const minutes = Math.ceil((onBreak ? breakLeft() : goal - fromTimer - fromAnki) / 60_000);
   await chrome.action.setBadgeText({ text: open ? "" : minutes > 0 ? String(minutes) : "!" });
-  await chrome.action.setBadgeBackgroundColor({ color: timer.running ? "#2e7d32" : "#757575" });
-  return { open, cardsDone, left, error, goal, fromTimer, fromAnki, running: timer.running, sites };
+  await chrome.action.setBadgeBackgroundColor({ color: onBreak ? "#1565c0" : timer.running ? "#2e7d32" : "#757575" });
+  return { open, cardsDone, left, error, goal, fromTimer, fromAnki, running: timer.running, sites, onBreak, breakLeft: Math.max(0, breakLeft()) };
 }
 
 // One update at a time, so that two of them never overwrite each other's timer.
@@ -126,12 +146,12 @@ async function handle(msg) {
 }
 
 chrome.runtime.onMessage.addListener((msg, _sender, send) => {
-  if (!["check", "start", "pause", "sync"].includes(msg)) return false;
+  if (!["check", "start", "pause", "break", "endBreak", "sync"].includes(msg)) return false;
   handle(msg).then(send, (e) => send({ failed: e.message }));
   return true;
 });
 
-chrome.storage.onChanged.addListener((changes) => { if (changes.sites || changes.studyMinutes || changes.weekdayMinutes) run("check"); }); // from the options page
+chrome.storage.onChanged.addListener((changes) => { if (SETTINGS.some((k) => changes[k])) run("check"); });
 chrome.runtime.onInstalled.addListener(() => {
   // The decks in config.js may have changed, so count today's cards again.
   queue = queue.catch(() => {}).then(() => chrome.storage.local.remove("cardsDay"));

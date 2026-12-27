@@ -8,6 +8,7 @@ A browser extension that blocks the sites you choose until you finish today's [A
 - **Study time** — Set the minutes needed per day, with different times for some days of the week
 - **Study timer** — Start and pause it from the toolbar popup or the block page
 - **Anki time counts** — Time spent answering cards is added to your study time, without counting it twice while the timer runs
+- **Breaks** — Finishing the cards and each hour of study earn time on the blocked sites, to use when you like
 - **Daily reset** — Once you finish, the sites stay open until the next Anki day starts
 
 ## Requirements
@@ -30,11 +31,14 @@ A browser extension that blocks the sites you choose until you finish today's [A
 
 Keep Anki open so the extension can see your progress. Click the toolbar icon to see the time and cards left, start the timer, or sync Anki. The timer pauses by itself if the computer sleeps or the browser is closed.
 
+To use the break time you saved, press **Unlock** in the popup or on a block page, then refresh the block page to open the site. This pauses the study timer. The sites are blocked again when the time runs out, or when you press **Lock again** to keep the rest for later.
+
 ### Options
 
 Click **Options** in the popup to set:
 
 - **Study time** — Minutes needed per day. Days of the week left empty use the usual time. 0 means only the cards matter.
+- **Breaks** — Minutes earned for finishing the cards (30) and for every 60 minutes of study (15). Unused time is saved until the day ends.
 - **Blocked sites** — Subdomains are included. The browser asks for permission for each new site. The list starts with x.com, twitter.com and reddit.com.
 
 ### More settings

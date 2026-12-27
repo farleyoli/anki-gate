@@ -49,6 +49,12 @@ export function tick(state, now, dayStartsAt) {
 
 export const timerMs = (sessions) => sessions.reduce((n, [a, b]) => n + b - a, 0);
 
+/** Break time (ms) earned today. The break lengths and `every` are in minutes. */
+export function breakEarned(cardsDone, studiedMs, { ankiBreak, studyBreak, studyBreakEvery }) {
+  const blocks = Math.floor(studiedMs / (studyBreakEvery * 60_000));
+  return ((cardsDone ? ankiBreak : 0) + blocks * studyBreak) * 60_000;
+}
+
 /**
  * Time spent on reviews today, from AnkiConnect's getReviewsOfCards result.
  * Reviews answered while the timer ran are skipped, because the timer already counts them.

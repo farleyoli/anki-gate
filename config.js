@@ -9,6 +9,10 @@ export const CONFIG = {
   // Study time needed per day, in minutes. 0 = only the cards matter.
   // Once you change it on the options page, that value is used instead.
   studyMinutes: 120,
+  // Time earned for the blocked sites, in minutes. It adds up during the day, and the options page can change it. 0 = no break.
+  ankiBreak: 30, // for finishing today's cards
+  studyBreak: 15, // for every studyBreakEvery minutes of study
+  studyBreakEvery: 60,
   // true = time spent answering Anki cards counts toward studyMinutes.
   countAnkiTime: true,
   // Hour when a new day starts. Match "Next day starts at" in Anki.

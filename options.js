@@ -74,9 +74,9 @@ async function drawMinutes() {
 }
 
 // Runs when you press Enter in a time field or leave it.
-async function saveMinutes(input, save) {
-  const say = (text) => { $("time-message").textContent = text; };
-  if (!input.checkValidity()) return say("Enter a whole number of minutes from 0 to 1440.");
+async function saveMinutes(input, save, message = "time-message") {
+  const say = (text) => { $(message).textContent = text; };
+  if (!input.checkValidity()) return say(`Enter a whole number of minutes from ${input.min} to ${input.max}.`);
   try {
     await save();
     say("Saved.");
@@ -87,6 +87,16 @@ async function saveMinutes(input, save) {
 $("minutes").addEventListener("change", () => saveMinutes($("minutes"),
   () => chrome.storage.local.set({ studyMinutes: $("minutes").valueAsNumber })));
 
+const BREAKS = ["ankiBreak", "studyBreak", "studyBreakEvery"];
+async function drawBreaks() {
+  const settings = { ...CONFIG, ...await chrome.storage.local.get(BREAKS) };
+  for (const key of BREAKS) $(key).value = settings[key];
+}
+for (const key of BREAKS) {
+  $(key).addEventListener("change", () => saveMinutes($(key),
+    () => chrome.storage.local.set({ [key]: $(key).valueAsNumber }), "break-message"));
+}
+
 $("form").addEventListener("submit", (e) => {
   e.preventDefault();
   add($("site").value).catch((err) => say(err.message));
@@ -94,6 +104,8 @@ $("form").addEventListener("submit", (e) => {
 chrome.storage.onChanged.addListener((changes) => {
   if (changes.sites) draw();
   if (changes.studyMinutes || changes.weekdayMinutes) drawMinutes();
+  if (BREAKS.some((k) => changes[k])) drawBreaks();
 });
 draw();
+drawBreaks();
 drawMinutes();
