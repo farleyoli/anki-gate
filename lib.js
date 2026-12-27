@@ -14,6 +14,15 @@ export function ankiDayStart(now, dayStartsAt) {
   return new Date(y, m - 1, d, dayStartsAt).getTime();
 }
 
+/**
+ * Study minutes needed on an Anki day such as "2026-12-27".
+ * byWeekday holds the exceptions, for example { 0: 60 } for Sundays (0 = Sunday, 6 = Saturday).
+ */
+export function minutesFor(day, usual, byWeekday) {
+  const [y, m, d] = day.split("-").map(Number);
+  return byWeekday?.[new Date(y, m - 1, d).getDay()] ?? usual;
+}
+
 /** Longest pause between updates before we assume the computer slept or Brave was closed. */
 export const MAX_GAP_MS = 3 * 60_000;
 

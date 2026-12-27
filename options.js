@@ -47,24 +47,45 @@ async function remove(site) {
   say(`${site} removed.`);
 }
 
+const WEEK = [[1, "Monday"], [2, "Tuesday"], [3, "Wednesday"], [4, "Thursday"], [5, "Friday"], [6, "Saturday"], [0, "Sunday"]];
+const dayInputs = WEEK.map(([day, name]) => {
+  const label = document.createElement("label");
+  const input = document.createElement("input");
+  Object.assign(input, { id: `day-${day}`, type: "number", min: 0, max: 1440, step: 1 });
+  input.addEventListener("change", () => saveMinutes(input, async () => {
+    const { weekdayMinutes = {} } = await chrome.storage.local.get("weekdayMinutes");
+    if (input.value === "") delete weekdayMinutes[day];
+    else weekdayMinutes[day] = input.valueAsNumber;
+    await chrome.storage.local.set({ weekdayMinutes });
+  }));
+  label.append(name, input);
+  $("week").append(label);
+  return [day, input];
+});
+
 async function drawMinutes() {
-  $("minutes").value = (await chrome.storage.local.get("studyMinutes")).studyMinutes ?? CONFIG.studyMinutes;
+  const saved = await chrome.storage.local.get(["studyMinutes", "weekdayMinutes"]);
+  const usual = saved.studyMinutes ?? CONFIG.studyMinutes;
+  $("minutes").value = usual;
+  for (const [day, input] of dayInputs) {
+    input.value = saved.weekdayMinutes?.[day] ?? "";
+    input.placeholder = usual;
+  }
 }
 
-// Saves when you press Enter or leave the field.
-$("minutes").addEventListener("change", async () => {
-  const input = $("minutes");
-  if (!input.checkValidity()) {
-    $("time-message").textContent = "Enter a whole number of minutes from 0 to 1440.";
-    return;
-  }
+// Runs when you press Enter in a time field or leave it.
+async function saveMinutes(input, save) {
+  const say = (text) => { $("time-message").textContent = text; };
+  if (!input.checkValidity()) return say("Enter a whole number of minutes from 0 to 1440.");
   try {
-    await chrome.storage.local.set({ studyMinutes: input.valueAsNumber });
-    $("time-message").textContent = "Saved.";
+    await save();
+    say("Saved.");
   } catch (e) {
-    $("time-message").textContent = e.message;
+    say(e.message);
   }
-});
+}
+$("minutes").addEventListener("change", () => saveMinutes($("minutes"),
+  () => chrome.storage.local.set({ studyMinutes: $("minutes").valueAsNumber })));
 
 $("form").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -72,7 +93,7 @@ $("form").addEventListener("submit", (e) => {
 });
 chrome.storage.onChanged.addListener((changes) => {
   if (changes.sites) draw();
-  if (changes.studyMinutes) drawMinutes();
+  if (changes.studyMinutes || changes.weekdayMinutes) drawMinutes();
 });
 draw();
 drawMinutes();

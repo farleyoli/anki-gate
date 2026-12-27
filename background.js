@@ -1,5 +1,5 @@
 import { CONFIG } from "./config.js";
-import { ankiDay, ankiDayStart, ankiMs, cardsLeft, isBlockedUrl, missingDecks, tick, timerMs, topDecks } from "./lib.js";
+import { ankiDay, ankiDayStart, ankiMs, cardsLeft, isBlockedUrl, minutesFor, missingDecks, tick, timerMs, topDecks } from "./lib.js";
 
 const RULE_ID = 1;
 const today = () => ankiDay(Date.now(), CONFIG.dayStartsAt);
@@ -71,7 +71,7 @@ async function readAnki(sessions) {
  */
 async function update(command) {
   const day = today();
-  const saved = await chrome.storage.local.get(["timer", "openDay", "cardsDay", "ankiTime", "sites", "studyMinutes"]);
+  const saved = await chrome.storage.local.get(["timer", "openDay", "cardsDay", "ankiTime", "sites", "studyMinutes", "weekdayMinutes"]);
   const sites = saved.sites ?? CONFIG.sites;
   const timer = tick(saved.timer, Date.now(), CONFIG.dayStartsAt);
   if (command === "start" && !timer.running) {
@@ -97,7 +97,7 @@ async function update(command) {
     error = e.message;
   }
 
-  const goal = (saved.studyMinutes ?? CONFIG.studyMinutes) * 60_000;
+  const goal = minutesFor(day, saved.studyMinutes ?? CONFIG.studyMinutes, saved.weekdayMinutes) * 60_000;
   const fromTimer = timerMs(timer.sessions);
   if (!open && cardsDone && fromTimer + fromAnki >= goal) {
     open = true;
@@ -131,7 +131,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, send) => {
   return true;
 });
 
-chrome.storage.onChanged.addListener((changes) => { if (changes.sites || changes.studyMinutes) run("check"); }); // from the options page
+chrome.storage.onChanged.addListener((changes) => { if (changes.sites || changes.studyMinutes || changes.weekdayMinutes) run("check"); }); // from the options page
 chrome.runtime.onInstalled.addListener(() => {
   // The decks in config.js may have changed, so count today's cards again.
   queue = queue.catch(() => {}).then(() => chrome.storage.local.remove("cardsDay"));

@@ -10,7 +10,10 @@
   p { margin: 0 0 16px; }
   h2 { font-size: 18px; margin: 28px 0 4px; }
   h1 + h2 { margin-top: 16px; }
-  #minutes { width: 90px; }
+  input[type=number] { width: 90px; box-sizing: border-box; }
+  #week { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 10px; border: 0; margin: 16px 0 0; padding: 0; }
+  #week legend { margin-bottom: 8px; padding: 0; }
+  #week label { display: grid; }
   form { display: flex; gap: 8px; }
   input { font: inherit; padding: 6px 10px; }
   #site { flex: 1; min-width: 0; }
@@ -24,6 +27,9 @@
 <h2>Study time</h2>
 <p>Needed each day, on top of finishing the cards. 0 means only the cards matter.</p>
 <label><input id="minutes" type="number" min="0" max="1440" step="1" required> minutes per day</label>
+<fieldset id="week">
+  <legend>Different on some days? Enter their minutes here. Empty days use the time above.</legend>
+</fieldset>
 <p id="time-message" role="status"></p>
 <h2>Blocked sites</h2>
 <p>These stay blocked until today's cards and study time are done. Subdomains are included.</p>
