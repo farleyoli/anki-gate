@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Anki Gate options</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 460px; padding: 40px 20px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  p { margin: 0 0 16px; }
+  h2 { font-size: 18px; margin: 28px 0 4px; }
+  h1 + h2 { margin-top: 16px; }
+  #minutes { width: 90px; }
+  form { display: flex; gap: 8px; }
+  input { font: inherit; padding: 6px 10px; }
+  #site { flex: 1; min-width: 0; }
+  button { font: inherit; padding: 6px 14px; cursor: pointer; }
+  #message, #time-message { margin: 8px 0; min-height: 1.5em; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #8884; }
+  li span { overflow-wrap: anywhere; }
+</style>
+<h1>Anki Gate options</h1>
+<h2>Study time</h2>
+<p>Needed each day, on top of finishing the cards. 0 means only the cards matter.</p>
+<label><input id="minutes" type="number" min="0" max="1440" step="1" required> minutes per day</label>
+<p id="time-message" role="status"></p>
+<h2>Blocked sites</h2>
+<p>These stay blocked until today's cards and study time are done. Subdomains are included.</p>
+<form id="form">
+  <input id="site" aria-label="Site to block" placeholder="youtube.com" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <button>Block</button>
+</form>
+<p id="message" role="status"></p>
+<ul id="list"></ul>
+<script type="module" src="options.js"></script>
+</html>

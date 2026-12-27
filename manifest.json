@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Anki Gate",
+  "version": "1.4.0",
+  "description": "Blocks chosen sites until today's Anki cards and study time are done.",
+  "minimum_chrome_version": "120",
+  "permissions": ["declarativeNetRequest", "storage", "alarms", "tabs"],
+  "host_permissions": ["http://127.0.0.1/*", "*://*.x.com/*", "*://*.twitter.com/*", "*://*.reddit.com/*"],
+  "optional_host_permissions": ["*://*/*"],
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "action": { "default_title": "Anki Gate", "default_popup": "popup.html" },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "web_accessible_resources": [
+    { "resources": ["blocked.html"], "matches": ["*://*/*"] }
+  ]
+}
